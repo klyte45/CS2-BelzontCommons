@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Xml.Serialization;
 using Unity.Mathematics;
 using UnityEngine;
@@ -54,6 +55,9 @@ namespace Belzont.Utils
         public static explicit operator Vector4Xml(Vector4 v) => new Vector4Xml { x = v.x, y = v.y, z = v.z, w = v.w };
         public static implicit operator float4(Vector4Xml v) => new float4(v?.x ?? 0, v?.y ?? 0, v?.z ?? 0, v?.w ?? 0);
         public static explicit operator Vector4Xml(float4 v) => new Vector4Xml { x = v.x, y = v.y, z = v.z, w = v.w };
+        public static implicit operator int4(Vector4Xml v) => new int4((int?)v?.x ?? 0, (int?)v?.y ?? 0, (int?)v?.z ?? 0, (int?)v?.w ?? 0);
+        public static explicit operator Vector4Xml(int4 v) => new Vector4Xml { x = v.x, y = v.y, z = v.z, w = v.w };
+        private static int mathClampU(float? v) => Math.Clamp((int)Math.Round(v ?? 0), 0, ushort.MaxValue);
         public override string ToString() => $"Vector4Xml({x},{y},{z},{w})";
     }
 
