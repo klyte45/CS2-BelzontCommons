@@ -263,6 +263,24 @@ namespace Belzont.Interfaces
         internal bool LoadLocales()
         {
             if (ModAssemblyDescription.ModId == "0") return false;
+            if (GameManager.instance == null || GameManager.instance.localizationManager == null) return false;
+            if (GameManager.instance.isGameLoading) return false;
+
+            try
+            {
+                return LoadLocalesCore();
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Playset / ParadoxMods populate .loc on a worker while we AddSource on the main thread.
+                LogUtils.DoWarnLog($"Deferred mod locale registration (localization busy): {ex.Message}");
+                SafeUnloadLocalesAfterFailedLoad();
+                return false;
+            }
+        }
+
+        private bool LoadLocalesCore()
+        {
             var file = Path.Combine(ModInstallFolder, $"i18n/i18n.csv");
             previouslyLoadedDictionaries ??= new();
             UnloadLocales();
@@ -325,6 +343,18 @@ namespace Belzont.Interfaces
             return true;
         }
 
+        private void SafeUnloadLocalesAfterFailedLoad()
+        {
+            try
+            {
+                UnloadLocales();
+            }
+            catch (InvalidOperationException)
+            {
+                previouslyLoadedDictionaries?.Clear();
+            }
+        }
+
         /// <summary>
         /// Same overlay rules as mod disk i18n: register en-US commons as base for every language;
         /// for other langs, prefer a column in <c>i18n.csv</c>, else a standalone embedded <c>{lang}.csv</c>.
@@ -360,6 +390,7 @@ namespace Belzont.Interfaces
 
         private void UnloadLocales()
         {
+            if (previouslyLoadedDictionaries == null) return;
             while (previouslyLoadedDictionaries.TryDequeue(out var src))
             {
                 GameManager.instance.localizationManager.RemoveSource(src.Item1, src.Item2);
